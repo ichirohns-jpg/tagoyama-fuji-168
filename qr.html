@@ -370,16 +370,13 @@
         return fromUrl;
       }
 
-      const saved =
-        getString(
-          localStorage.getItem(
-            "tagoyamaUserId"
-          ) ||
-          localStorage.getItem(
-            "tagoyamaFujiUserId"
-          ) ||
-          ""
-        );
+      let saved = "";
+      try {
+        saved = getString(localStorage.getItem("tagoyamaUserId") ||
+          localStorage.getItem("tagoyamaFujiUserId") || "");
+      } catch (error) {
+        console.warn("User ID storage unavailable", error);
+      }
 
       if (saved) {
         return saved;
@@ -476,7 +473,7 @@
           currentUserId
         ) +
         "&from=qr" +
-        "&v=20260719";
+        "&v=20261204";
 
       window.location.href = url;
     }
