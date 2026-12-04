@@ -448,30 +448,25 @@ async function initIndex(){
   const urlUserId =
     getUserIdFromUrl();
 
-  const localUserId =
-    getString(
-      localStorage.getItem(
-        "tagoyamaUserId"
-      ) ||
-      localStorage.getItem(
-        "tagoyamaFujiUserId"
-      )
-    );
+  let localUserId = "";
+  try {
+    localUserId = getString(localStorage.getItem("tagoyamaUserId") ||
+      localStorage.getItem("tagoyamaFujiUserId"));
+  } catch (error) {
+    console.warn("User ID storage unavailable", error);
+  }
 
   if(urlUserId){
 
     currentUserId =
       urlUserId;
 
-    localStorage.setItem(
-      "tagoyamaUserId",
-      currentUserId
-    );
-
-    localStorage.setItem(
-      "tagoyamaFujiUserId",
-      currentUserId
-    );
+    try {
+      localStorage.setItem("tagoyamaUserId", currentUserId);
+      localStorage.setItem("tagoyamaFujiUserId", currentUserId);
+    } catch (error) {
+      console.warn("User ID storage unavailable", error);
+    }
 
   }else{
 
@@ -490,12 +485,23 @@ async function initIndex(){
   restoreCertificateData();
 
   if(isClimbEntry){
-    entryParams.delete("from");
-    const remainingQuery = entryParams.toString();
-    history.replaceState(null,"",location.pathname +
-      (remainingQuery ? "?" + remainingQuery : "") + location.hash);
-    issueOmikujiPass(currentUserId);
-    await saveClimbByUserId(currentUserId);
+    // Keep the QR entry until the server confirms the climb.
+    try {
+      issueOmikujiPass(currentUserId);
+    } catch (error) {
+      console.warn("Omikuji pass storage unavailable", error);
+    }
+    const saved = await saveClimbByUserId(currentUserId);
+    if (saved) {
+      entryParams.delete("from");
+      const remainingQuery = entryParams.toString();
+      try {
+        history.replaceState(null, "", location.pathname +
+          (remainingQuery ? "?" + remainingQuery : "") + location.hash);
+      } catch (error) {
+        console.warn("Could not update URL", error);
+      }
+    }
   }else if(certificateData.climbCount && certificateData.serialNo){
     setStatus("保存済みの登頂記録を表示しています。");
   }else{
@@ -684,6 +690,7 @@ async function saveClimbByUserId(userId){
         certificateData.totalParticipants
       );
     }
+    return true;
 
   }catch(error){
 
@@ -692,9 +699,11 @@ async function saveClimbByUserId(userId){
     setCertificateButton(false);
 
     setStatus(
-      "登頂記録の確認に時間がかかっています。\n" +
-      "通信の良い場所で、もう一度開いてください。"
+      "登頂記録を確認できませんでした。\n" +
+      "通信の良い場所で、この画面を再読み込みしてください。\n" +
+      "山頂QRからの受付情報は残っています。"
     );
+    return false;
 
   }
 
