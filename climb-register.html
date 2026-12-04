@@ -311,7 +311,7 @@
         "?userId=" +
         encodeURIComponent(userId) +
         "&from=climb-register" +
-        "&v=20260703";
+        "&v=20261204";
 
       certificateUrl =
         CERTIFICATE_PAGE +
@@ -354,12 +354,13 @@
         return fromUrl;
       }
 
-      const saved =
-        getString(
-          localStorage.getItem("tagoyamaUserId") ||
-          localStorage.getItem("tagoyamaFujiUserId") ||
-          ""
-        );
+      let saved = "";
+      try {
+        saved = getString(localStorage.getItem("tagoyamaUserId") ||
+          localStorage.getItem("tagoyamaFujiUserId") || "");
+      } catch (error) {
+        console.warn("User ID storage unavailable", error);
+      }
 
       if (saved) {
         return saved;
